@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>人工光合作用光电极模拟</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            min-height: 100vh;
+        }
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+        }
+        .sidebar {
+            width: 320px;
+            background: rgba(255,255,255,0.05);
+            padding: 20px;
+            overflow-y: auto;
+            border-left: 1px solid rgba(255,255,255,0.1);
+        }
+        h1 {
+            font-size: 24px;
+            margin-bottom: 20px;
+            text-align: center;
+            background: linear-gradient(90deg, #00d4ff, #7c3aed);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .canvas-container {
+            flex: 1;
+            background: rgba(0,0,0,0.3);
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .data-display {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .data-card {
+            background: rgba(255,255,255,0.08);
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+        }
+        .data-card .label {
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 5px;
+        }
+        .data-card .value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #00d4ff;
+        }
+        .data-card .unit {
+            font-size: 12px;
+            color: #666;
+        }
+        .control-group {
+            margin-bottom: 25px;
+        }
+        .control-group h3 {
+            font-size: 14px;
+            margin-bottom: 12px;
+            color: #00d4ff;
+            border-bottom: 1px solid rgba(0,212,255,0.3);
+            padding-bottom: 8px;
+        }
+        .control-item {
+            margin-bottom: 15px;
+        }
+        .control-item label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            margin-bottom: 8px;
+        }
+        .control-item label span {
+            color: #7c3aed;
+            font-weight: bold;
+        }
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255,255,255,0.1);
+            outline: none;
+            -webkit-appearance: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #00d4ff, #7c3aed);
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(0,212,255,0.5);
+        }
+        select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 6px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: #fff;
+            font-size: 14px;
+            outline: none;
+        }
+        select option {
+            background: #1a1a2e;
+            color: #fff;
+        }
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            margin-bottom: 10px;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #00d4ff, #7c3aed);
+            color: #fff;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0,212,255,0.4);
+        }
+        .btn-secondary {
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        .btn-secondary:hover {
+            background: rgba(255,255,255,0.2);
+        }
+        .btn-danger {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+        .btn-danger:hover {
+            background: rgba(239, 68, 68, 0.3);
+        }
+        .list-container {
+            max-height: 200px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+        .list-item {
+            background: rgba(255,255,255,0.05);
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .list-item:hover {
+            background: rgba(255,255,255,0.1);
+        }
+        .list-item .item-info {
+            flex: 1;
+            font-size: 12px;
+        }
+        .list-item .item-info .name {
+            font-weight: bold;
+            color: #00d4ff;
+        }
+        .list-item .item-info .detail {
+            color: #888;
+            margin-top: 3px;
+        }
+        .list-item .delete-btn {
+            padding: 4px 8px;
+            background: rgba(239, 68, 68, 0.3);
+            border: none;
+            border-radius: 4px;
+            color: #ef4444;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .tab-buttons {
+            display: flex;
+            margin-bottom: 15px;
+            gap: 5px;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 8px;
+            background: rgba(255,255,255,0.05);
+            border: none;
+            border-radius: 6px;
+            color: #888;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .tab-btn.active {
+            background: linear-gradient(135deg, #00d4ff, #7c3aed);
+            color: #fff;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .snapshot-thumbnail {
+            width: 50px;
+            height: 30px;
+            object-fit: cover;
+            border-radius: 4px;
+            margin-right: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="main-content">
+            <h1>⚡ 人工光合作用光电极模拟系统</h1>
+            <div class="canvas-container">
+                <canvas id="simulationCanvas"></canvas>
+            </div>
+            <div class="data-display">
+                <div class="data-card">
+                    <div class="label">光电流</div>
+                    <div class="value" id="photocurrent">0.00</div>
+                    <div class="unit">mA/cm²</div>
+                </div>
+                <div class="data-card">
+                    <div class="label">产氢速率</div>
+                    <div class="value" id="hydrogenRate">0.00</div>
+                    <div class="unit">μmol/cm²·s</div>
+                </div>
+                <div class="data-card">
+                    <div class="label">IPCE效率</div>
+                    <div class="value" id="ipce">0.00</div>
+                    <div class="unit">%</div>
+                </div>
+                <div class="data-card">
+                    <div class="label">开路电压</div>
+                    <div class="value" id="openCircuitVoltage">0.00</div>
+                    <div class="unit">V</div>
+                </div>
+                <div class="data-card">
+                    <div class="label">能带弯曲</div>
+                    <div class="value" id="bandBending">0.00</div>
+                    <div class="unit">V</div>
+                </div>
+                <div class="data-card">
+                    <div class="label">载流子浓度</div>
+                    <div class="value" id="carrierDensity">0.00</div>
+                    <div class="unit">×10¹⁵ cm⁻³</div>
+                </div>
+                <div class="data-card">
+                    <div class="label">暗电流</div>
+                    <div class="value" id="darkCurrent">0.00</div>
+                    <div class="unit">mA/cm²</div>
+                </div>
+                <div class="data-card">
+                    <div class="label">气泡覆盖率</div>
+                    <div class="value" id="bubbleCoverage">0.0</div>
+                    <div class="unit">%</div>
+                </div>
+                <div class="data-card">
+                    <div class="label">吸收效率</div>
+                    <div class="value" id="absorptionEfficiency">0.0</div>
+                    <div class="unit">%</div>
+                </div>
+            </div>
+        </div>
+        <div class="sidebar">
+            <div class="control-group">
+                <h3>🎛️ 控制参数</h3>
+                <div class="control-item">
+                    <label>光照强度 <span id="lightValue">50</span>%</label>
+                    <input type="range" id="lightIntensity" min="0" max="100" value="50">
+                </div>
+                <div class="control-item">
+                    <label>偏置电压 <span id="biasValue">0.5</span> V</label>
+                    <input type="range" id="biasVoltage" min="-1" max="2" step="0.1" value="0.5">
+                </div>
+                <div class="control-item">
+                    <label>半导体类型</label>
+                    <select id="semiconductorType">
+                        <option value="n-type">n-型半导体</option>
+                        <option value="p-type">p-型半导体</option>
+                    </select>
+                </div>
+                <div class="control-item">
+                    <label>禁带宽度 <span id="bandGapValue">2.3</span> eV</label>
+                    <input type="range" id="bandGap" min="1.5" max="3.5" step="0.1" value="2.3">
+                </div>
+                <div class="control-item">
+                    <label>掺杂浓度 <span id="dopingValue">1.0</span> ×10¹⁷ cm⁻³</label>
+                    <input type="range" id="dopingConcentration" min="0.1" max="10" step="0.1" value="1">
+                </div>
+                <div class="control-item">
+                    <label>温度 <span id="temperatureValue">298</span> K</label>
+                    <input type="range" id="temperature" min="273" max="353" step="1" value="298">
+                </div>
+            </div>
+
+            <div class="control-group">
+                <h3>💾 数据管理</h3>
+                <div class="tab-buttons">
+                    <button class="tab-btn active" data-tab="params">参数</button>
+                    <button class="tab-btn" data-tab="snapshots">快照</button>
+                </div>
+                
+                <div class="tab-content active" id="params-tab">
+                    <div class="control-item">
+                        <label>参数名称</label>
+                        <input type="text" id="paramName" placeholder="输入参数集名称" 
+                               style="width:100%;padding:10px;border-radius:6px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:#fff;outline:none;">
+                    </div>
+                    <button class="btn btn-primary" onclick="saveParameters()">保存参数</button>
+                    <div class="list-container" id="paramsList"></div>
+                </div>
+
+                <div class="tab-content" id="snapshots-tab">
+                    <div class="control-item">
+                        <label>快照名称</label>
+                        <input type="text" id="snapshotName" placeholder="输入快照名称" 
+                               style="width:100%;padding:10px;border-radius:6px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:#fff;outline:none;">
+                    </div>
+                    <button class="btn btn-primary" onclick="saveSnapshot()">保存快照</button>
+                    <div class="list-container" id="snapshotsList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="models/coupledModel.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
